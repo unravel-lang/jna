@@ -1,10 +1,14 @@
 package com.antigravity.automation;
 
 import com.sun.jna.platform.win32.WinDef;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.awt.*;
 
-public class RetUnion {
+@Setter
+@Getter
+public final class RetUnion {
 
     private Rectangle rectangle;
     private WinDef.HWND hwnd;
@@ -14,19 +18,4 @@ public class RetUnion {
         this.hwnd = hwnd;
     }
 
-    public Rectangle getRectangle() {
-        return rectangle;
-    }
-
-    public void setRectangle(Rectangle rectangle) {
-        this.rectangle = rectangle;
-    }
-
-    public WinDef.HWND getHwnd() {
-        return hwnd;
-    }
-
-    public void setHwnd(WinDef.HWND hwnd) {
-        this.hwnd = hwnd;
-    }
 }

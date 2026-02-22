@@ -44,6 +44,9 @@ public class BotUtils {
 
     public BufferedImage captureScreen(RetUnion screenRect, boolean forceTop) {
         Rectangle rectangle = screenRect.getRectangle();
+        if (rectangle == null) {
+            return null;
+        }
         if (forceTop) {
             // 截图前窗口置顶
             WinDef.HWND hwnd = screenRect.getHwnd();
@@ -56,6 +59,7 @@ public class BotUtils {
                     WinUser.SWP_NOMOVE | WinUser.SWP_NOSIZE);
             this.delay(200);
         }
+        this.delay(200);
         return robot.createScreenCapture(rectangle);
     }
 

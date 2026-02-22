@@ -17,12 +17,15 @@ import javafx.stage.Stage;
 import org.apache.commons.lang3.function.Failable;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.opencv.core.Mat;
 import org.opencv.core.Point;
+import org.opencv.imgcodecs.Imgcodecs;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -120,23 +123,25 @@ public class GuiController {
                         refObj.lastScreenMatchCalculateTime = currentTimeMillis;
                         if (!buttonPressed.get()) {
                             Rectangle windowRect = refObj.ret.getRectangle();
-                            Point matchPoint = ImageUtils.findImage(image, templateFilePath);
+                            ImageUtils.ImageMatchUnion matchUnion = ImageUtils.findImage(image, templateFilePath);
+                            Point matchPoint = Optional.ofNullable(matchUnion)
+                                    .map(ImageUtils.ImageMatchUnion::points)
+                                    .filter(x -> !x.isEmpty())
+                                    .map(List::getFirst)
+                                    .orElse(null);
                             if (matchPoint != null) {
-                                int clickX = windowRect.x + (int) matchPoint.x;
-                                int clickY = windowRect.y + (int) matchPoint.y;
-                                botUtils.click(clickX, clickY);
-                                buttonPressed.set(true);
+//                                int clickX = windowRect.x + (int) matchPoint.x;
+//                                int clickY = windowRect.y + (int) matchPoint.y;
+//                                botUtils.click(clickX, clickY);
+//                                buttonPressed.set(true);
+                                imageToShow(matchUnion.matchImageMark());
                             }
                         }
-                        botUtils.mouseWheel(refObj.ret.getRectangle(), 3, refObj.needMove);
+//                        botUtils.mouseWheel(refObj.ret.getRectangle(), 3, refObj.needMove);
                         refObj.needMove = false;
                     }
 
-                    Image fxImage = SwingFXUtils.toFXImage(image, null);
 
-                    Platform.runLater(() -> {
-                        imageView.setImage(fxImage);
-                    });
                     Thread.sleep(40); // 30 FPS
                 } catch (Exception e) {
                     logger.error("获取窗口屏幕异常", e);
@@ -145,6 +150,14 @@ public class GuiController {
         });
         captureThread.setDaemon(true);
         captureThread.start();
+    }
+
+    private void imageToShow(BufferedImage image) {
+        Image fxImage = SwingFXUtils.toFXImage(image, null);
+
+        Platform.runLater(() -> {
+            imageView.setImage(fxImage);
+        });
     }
 
     public void stopCapture() {

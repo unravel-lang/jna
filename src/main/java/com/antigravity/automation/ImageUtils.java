@@ -10,6 +10,7 @@ import org.opencv.imgproc.Imgproc;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferByte;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -24,7 +25,7 @@ public class ImageUtils {
         OpenCV.loadLocally();
     }
 
-    public static Point findImage(BufferedImage screenCapture, String templatePath) throws IOException {
+    public static ImageMatchUnion findImage(BufferedImage screenCapture, String templatePath) throws IOException {
         if (StringUtils.isBlank(templatePath) || !new File(templatePath).exists() || new File(templatePath).length() == 0) {
             log.error("模板文件{}地址不存在或文件为空", templatePath);
             return null;
@@ -62,20 +63,24 @@ public class ImageUtils {
             for (int x = 0; x < result.cols(); x++) {
                 double val = result.get(y, x)[0];
                 if (val >= 0.75) {
-                    points.add(new Point(x, y));
+                    points.add(new Point(x + template.cols() / 2, y + template.rows() / 2));
                 }
             }
         }
-        // Find best match
-        Core.MinMaxLocResult mmr = Core.minMaxLoc(result);
-        
-        // 获取相似度
-        if (mmr.maxVal >= 0.75) {
-            Point matchLoc = mmr.maxLoc;
-            // 返回相似度最高的点
-            //            drawMatchAndSave(source,template,point,"C:\\temp\\save_match.png");
-            return new Point(matchLoc.x + template.cols() / 2, matchLoc.y + template.rows() / 2);
+        if (!points.isEmpty()) {
+            BufferedImage bufferedImage = drawMatchImage(source, template, points);
+            return new ImageMatchUnion(points, bufferedImage);
         }
+//        // Find best match
+//        Core.MinMaxLocResult mmr = Core.minMaxLoc(result);
+//
+//        // 获取相似度
+//        if (mmr.maxVal >= 0.75) {
+//            Point matchLoc = mmr.maxLoc;
+//            // 返回相似度最高的点
+//            //            drawMatchAndSave(source,template,point,"C:\\temp\\save_match.png");
+//            return new Point(matchLoc.x + template.cols() / 2, matchLoc.y + template.rows() / 2);
+//        }
 
         return null;
     }
@@ -91,20 +96,47 @@ public class ImageUtils {
     public static void drawMatchAndSave(Mat src, Mat tpl, Point match, String savePath) {
         if (match == null) return;
 
-        // 左上角
-        int x = (int)(match.x - tpl.cols()/2.0);
-        int y = (int)(match.y - tpl.rows()/2.0);
-
-        // 右下角
-        int x2 = x + tpl.cols();
-        int y2 = y + tpl.rows();
-
-        // 画矩形（绿色，2像素粗细）
-        Imgproc.rectangle(src, new Point(x, y), new Point(x2, y2),
-                new Scalar(0, 255, 0), 2);
+        matchRegionMark(src, tpl, List.of(match));
 
         // 保存到文件
         Imgcodecs.imwrite(savePath, src);
+    }
+
+    private static void matchRegionMark(Mat src, Mat tpl, List<Point> matches) {
+        for (Point point : matches) {
+            // 左上角
+            int x = (int)(point.x - tpl.cols()/2.0);
+            int y = (int)(point.y - tpl.rows()/2.0);
+
+            // 右下角
+            int x2 = x + tpl.cols();
+            int y2 = y + tpl.rows();
+
+            // 画矩形（绿色，2像素粗细）
+            Imgproc.rectangle(src, new Point(x, y), new Point(x2, y2),
+                    new Scalar(0, 255, 0), 2);
+        }
+
+    }
+
+    public static BufferedImage drawMatchImage(Mat src, Mat tpl, List<Point> matches) {
+
+        matchRegionMark(src, tpl, matches);
+        int type = BufferedImage.TYPE_BYTE_GRAY;
+
+        if (src.channels() == 3) {
+            type = BufferedImage.TYPE_3BYTE_BGR;
+        }
+
+        int bufferSize = src.channels() * src.cols() * src.rows();
+        byte[] buffer = new byte[bufferSize];
+        src.get(0, 0, buffer); // 获取所有像素
+
+        BufferedImage image = new BufferedImage(src.cols(), src.rows(), type);
+        final byte[] targetPixels = ((DataBufferByte) image.getRaster().getDataBuffer()).getData();
+        System.arraycopy(buffer, 0, targetPixels, 0, buffer.length);
+
+        return image;
     }
 
     /***
@@ -118,5 +150,9 @@ public class ImageUtils {
         ImageIO.write(bi, "png", byteArrayOutputStream);
         byteArrayOutputStream.flush();
         return Imgcodecs.imdecode(new MatOfByte(byteArrayOutputStream.toByteArray()), Imgcodecs.IMREAD_COLOR);
+    }
+
+    public record ImageMatchUnion(List<Point> points, BufferedImage matchImageMark) {
+
     }
 }
