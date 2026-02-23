@@ -7,6 +7,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -42,6 +43,8 @@ public class GuiController {
     private TilePane tilePane;
     @FXML
     private ImageView imageView;
+    @FXML
+    private ScrollPane scrollPane;
 
     private final AtomicBoolean isCapturing = new AtomicBoolean(false);
     private final AtomicBoolean buttonPressed = new AtomicBoolean(false);
@@ -56,11 +59,7 @@ public class GuiController {
 
     public void setStage(Stage stage) {
         this.stage = stage;
-        // Bindings that require stage
-        if (imageView != null) {
-            imageView.fitWidthProperty().bind(stage.widthProperty().subtract(20));
-            imageView.fitHeightProperty().bind(stage.heightProperty().subtract(60));
-        }
+        // 移除图片缩放绑定，让图片以原始大小显示，可通过滚动查看
     }
 
     @FXML
@@ -85,7 +84,7 @@ public class GuiController {
             return;
         }
         tilePane.getChildren().clear();
-        templateFilePath = files.get(0).getAbsolutePath();
+        templateFilePath = files.getFirst().getAbsolutePath();
         for (File file : files) {
             tilePane.getChildren().add(createThumbnail(file, tilePane));
         }
